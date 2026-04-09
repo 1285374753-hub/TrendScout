@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TrendScout - Pesquisa Global de Tendências de E-commerce</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ================= 1. 核心变量 (严格遵循 8px 栅格与光学平衡) ================= */
+        :root {
+            --bg-body: #F4F6F8; 
+            --bg-card: #FFFFFF;
+            
+            --brand-blue: #2563EB;
+            --brand-blue-light: #EFF6FF;
+            --brand-gold: #F59E0B;
+            --brand-gold-light: #FEF3C7;
+            --brand-red: #EF4444;
+            --brand-green: #10B981;
+            
+            --text-main: #1E293B;
+            --text-sub: #475569;
+            --text-muted: #94A3B8;
+            
+            --radius-sm: 8px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.04);
+            --border-color: #E2E8F0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #E2E8F0;
+            color: var(--text-sub);
+            line-height: 1.5;
+            display: flex;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            background-color: var(--bg-body);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+            padding-bottom: 120px;
+            box-shadow: 0 0 24px rgba(0,0,0,0.08);
+        }
+
+        .coin-icon { width: 1.2em; height: 1.2em; vertical-align: -0.15em; flex-shrink: 0; display: inline-block;}
+
+        /* ================= 2. 顶部导航与目标进度条 ================= */
+        .top-nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            padding: 12px 24px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .nav-logo { font-size: 18px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px;}
+        .nav-logo svg { color: var(--brand-blue); }
+        
+        .header-right { display: flex; align-items: center; gap: 16px; }
+        
+        .daily-goal-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+        .goal-text { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1;}
+        .goal-text b { color: var(--brand-blue); font-size: 12px;}
+        .goal-track { width: 64px; height: 4px; background: #E2E8F0; border-radius: 4px; overflow: hidden;}
+        .goal-fill { width: 0%; height: 100%; background: var(--brand-blue); transition: width 0.3s ease;}
+
+        .nav-wallet {
+            background: var(--brand-gold-light); border: 1px solid #FDE68A;
+            padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 4px;
+            font-weight: 800; font-size: 14px; color: #D97706;
+        }
+
+        /* ================= 3. 弹幕与 Toast 提示 ================= */
+        .ticker-wrap {
+            position: absolute; top: 72px; left: 0; width: 100%;
+            display: flex; justify-content: center; z-index: 90; pointer-events: none;
+        }
+        .ticker-msg {
+            background: rgba(255, 255, 255, 0.95); border: 1px solid var(--border-color);
+            color: var(--text-sub); font-size: 12px; padding: 8px 16px; border-radius: 24px;
+            display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+            opacity: 0; transform: translateY(-10px); transition: all 0.4s ease;
+        }
+        .ticker-msg.show { opacity: 1; transform: translateY(0); }
+        .ticker-msg b { color: var(--brand-green); font-weight: 800; display: flex; align-items: center; gap: 2px;}
+
+        .toast-msg {
+            position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95); color: white; padding: 12px 24px; border-radius: 100px;
+            font-size: 13px; font-weight: 600; z-index: 9999; display: flex; align-items: center; gap: 8px;
+            opacity: 0; pointer-events: none; transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center; width: max-content; max-width: 90%; line-height: 1.4;
+        }
+        .toast-msg.show { opacity: 1; top: 48px; }
+
+        /* ================= 4. 大面积真人展示区 ================= */
+        .hero-photo-section {
+            width: 100%; height: 45vh; min-height: 420px; position: relative; overflow: hidden;
+        }
+        
+        .carousel-slides { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .slide {
+            position: absolute; inset: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center 20%;
+            opacity: 0; transition: opacity 1.5s ease-in-out; z-index: 0;
+        }
+        .slide.active { opacity: 1; z-index: 1; }
+
+        .slide:nth-child(1) { background-image: url('hero-bg-1.jpg'), url('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=crop'); }
+        .slide:nth-child(2) { background-image: url('hero-bg-2.jpg'), url('https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=800&auto=format&fit=crop'); }
+        .slide:nth-child(3) { background-image: url('hero-bg-3.jpg'), url('https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=800&auto=format&fit=crop'); }
+
+        .hero-overlay {
+            position: absolute; inset: 0; z-index: 5;
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.95) 0%, rgba(15, 23, 42, 0) 80%);
+            display: flex; flex-direction: column; justify-content: flex-end; padding: 32px 24px;
+            pointer-events: none;
+        }
+        .hero-tag {
+            display: inline-flex; align-items: center; background: var(--brand-blue); color: #fff;
+            font-size: 11px; font-weight: 800; padding: 6px 12px; border-radius: 6px; margin-bottom: 16px; width: fit-content; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .hero-title { font-size: 32px; font-weight: 900; color: #fff; line-height: 1.1; margin-bottom: 12px; letter-spacing: -1px;}
+        .hero-title span { color: var(--brand-gold); }
+        .hero-desc { font-size: 14px; color: rgba(255,255,255,0.9); font-weight: 500; line-height: 1.5; margin-bottom: 24px;}
+        
+        .hero-cta-btn {
+            pointer-events: auto;
+            background: var(--brand-blue); color: #fff; border: none; padding: 16px 24px; border-radius: 12px;
+            font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3); cursor: pointer; transition: all 0.2s;
+        }
+        .hero-cta-btn:active { transform: scale(0.96); box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2); }
+
+        /* ================= 5. 信任背书条 ================= */
+        .trust-band {
+            background: #FFFFFF; padding: 16px 24px; border-bottom: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: center; gap: 24px; overflow: hidden;
+        }
+        .trust-band-label { font-size: 10px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;}
+        .trust-logos { display: flex; gap: 24px; align-items: center; filter: grayscale(100%) opacity(0.4); font-weight: 900; font-size: 15px; font-style: italic; font-family: Impact, sans-serif;}
+
+        /* ================= 6. 数据统计区 ================= */
+        .stats-section { 
+            display: flex; padding: 24px 20px; gap: 12px; background: var(--bg-body); 
+        }
+        .stat-box {
+            flex: 1; background: var(--bg-card); border-radius: var(--radius-md); 
+            padding: 20px 8px; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border: 1px solid var(--border-color); box-shadow: var(--shadow-card);
+        }
+        .stat-val { 
+            font-size: 18px; font-weight: 900; color: var(--text-main); 
+            display: flex; align-items: center; justify-content: center; gap: 4px; 
+            line-height: 1.1; margin-bottom: 8px; letter-spacing: -0.5px;
+        }
+        .stat-val.highlight { 
+            color: var(--brand-gold); font-size: 20px;
+        }
+        .stat-label { 
+            font-size: 11px; color: var(--text-sub); font-weight: 600; line-height: 1.2; text-align: center;
+        }
+
+        /* ================= 7. 核心任务区 ================= */
+        .task-container { padding: 0 24px 32px; }
+        .section-title { font-size: 18px; font-weight: 800; color: var(--text-main); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px;}
+        
+        .task-card {
+            background: var(--bg-card); border-radius: var(--radius-lg); padding: 24px;
+            border: 1px solid var(--border-color); box-shadow: var(--shadow-card);
+        }
+        .task-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--bg-body);}
+        .platform-name { font-size: 16px; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 8px;}
+        .platform-icon { width: 28px; height: 28px; background: var(--brand-blue-light); color: var(--brand-blue); border-radius: 8px; display: flex; align-items: center; justify-content: center;}
+        
+        #dynamic-task { transition: opacity 0.3s; opacity: 1; }
+        .task-step-label { font-size: 13px; color: var(--text-sub); margin-bottom: 12px; font-weight: 600;}
+        
+        .keyword-copy-wrap {
+            background: var(--bg-body); border: 1px dashed #CBD5E1; border-radius: var(--radius-md); 
+            padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .task-keyword-text { font-size: 18px; font-weight: 800; color: var(--brand-blue); letter-spacing: 0.5px; line-height: 1.3; word-break: break-word;}
+        
+        .copy-btn {
+            background: var(--brand-blue-light); color: var(--brand-blue); border: none; border-radius: 10px;
+            padding: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: 0.2s; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1); flex-shrink: 0;
+        }
+        .copy-btn:active { transform: scale(0.9); }
+        .copy-btn.copied { background: #D1FAE5; color: var(--brand-green); box-shadow: none;}
+
+        .task-rule { font-size: 14px; color: var(--text-sub); display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; margin-bottom: 24px;}
+        .task-rule svg { margin-top: 3px; color: var(--brand-gold); flex-shrink: 0;}
+
+        .btn-primary {
+            width: 100%; background: var(--brand-blue); color: #fff;
+            padding: 18px; border-radius: var(--radius-md); font-size: 15px; font-weight: 800;
+            border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25); transition: 0.2s; letter-spacing: 0.5px;
+        }
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-primary.processing { background: #E2E8F0; color: var(--text-sub); box-shadow: none; pointer-events: none;}
+        .btn-primary.success { background: var(--brand-green); color: #fff; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25); pointer-events: none;}
+
+        .progress-bg { height: 6px; background: var(--bg-body); border-radius: 6px; margin-top: 16px; display: none; overflow: hidden;}
+        .progress-fill { width: 0%; height: 100%; background: var(--brand-blue); transition: width 0.1s linear;}
+
+        /* ================= 8. 评价展示 ================= */
+        .review-section { padding: 0 24px 32px; }
+        .review-card { background: var(--bg-card); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); margin-bottom: 16px; display: flex; gap: 16px; align-items: flex-start;}
+        .review-avatar { width: 44px; height: 44px; border-radius: 50%; background: #CBD5E1; flex-shrink: 0; object-fit: cover;}
+        .review-content h4 { font-size: 15px; color: var(--text-main); font-weight: 800; margin-bottom: 4px; line-height: 1.2;}
+        .review-content p { font-size: 13px; color: var(--text-sub); line-height: 1.5;}
+
+        /* ================= 9. 引导步骤 ================= */
+        .steps-section { padding: 0 24px 32px; }
+        .step-row { display: flex; gap: 16px; margin-bottom: 24px;}
+        .step-num { width: 36px; height: 36px; background: var(--brand-blue-light); color: var(--brand-blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 16px; flex-shrink: 0;}
+        .step-text h4 { font-size: 15px; color: var(--text-main); margin-bottom: 6px; font-weight: 800; line-height: 1.2;}
+        .step-text p { font-size: 13px; color: var(--text-sub); line-height: 1.5;}
+
+        /* ================= 10. 安全与合规 ================= */
+        .security-section { padding: 0 24px 32px; }
+        .security-card { background: #F8FAFC; border-radius: var(--radius-md); padding: 24px; border: 1px solid var(--border-color); }
+        .security-header { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; color: var(--text-main); font-weight: 800; font-size: 17px; letter-spacing: -0.5px;}
+        .security-header svg { color: var(--brand-green); }
+        
+        .security-item { display: flex; gap: 16px; margin-bottom: 20px;}
+        .security-item:last-child { margin-bottom: 0; }
+        .sec-icon { width: 32px; height: 32px; background: #D1FAE5; color: var(--brand-green); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;}
+        .sec-text h4 { font-size: 14px; color: var(--text-main); font-weight: 800; margin-bottom: 6px; line-height: 1.2;}
+        .sec-text p { font-size: 12px; color: var(--text-sub); line-height: 1.5;}
+
+        /* ================= 11. 免责声明与底部 ================= */
+        .footer-section { padding: 0 24px 40px; }
+        .disclaimer-box {
+            background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+            padding: 20px; font-size: 12px; color: var(--text-sub); line-height: 1.6;
+        }
+        .disclaimer-box strong { color: var(--text-main); display: block; margin-bottom: 12px; font-size: 13px; font-weight: 800;}
+        .disclaimer-box ul { padding-left: 20px; margin: 0; }
+        .disclaimer-box li { margin-bottom: 8px; padding-left: 4px;}
+        .copyright { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 24px;}
+
+        /* ================= 12. 底部全局操作面板 & 弹窗 ================= */
+        .bottom-action-bar {
+            position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 480px; padding: 16px 24px 32px;
+            background: linear-gradient(to top, rgba(244,246,248,1) 70%, transparent);
+            z-index: 100; pointer-events: none;
+        }
+
+        .btn-large {
+            pointer-events: auto; width: 100%; background: var(--text-main); color: #fff;
+            padding: 20px; border-radius: var(--radius-md); font-size: 16px; font-weight: 800;
+            border: none; box-shadow: 0 12px 30px rgba(30, 41, 59, 0.25);
+            display: flex; justify-content: center; align-items: center; gap: 8px; cursor: pointer; transition: 0.2s;
+        }
+        .btn-large:active { transform: scale(0.97); }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            z-index: 2000; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: 0.3s; padding: 24px;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-card {
+            background: var(--bg-card); width: 100%; max-width: 320px; border-radius: var(--radius-lg); padding: 32px 24px; text-align: center;
+            transform: scale(0.9); transition: 0.3s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 24px 48px rgba(0,0,0,0.2);
+        }
+        .modal-overlay.active .modal-card { transform: scale(1); }
+        
+        .modal-btn {
+            width: 100%; padding: 16px; border-radius: var(--radius-sm); background: var(--brand-blue-light); border: 1px solid var(--brand-blue); 
+            font-weight: 800; font-size: 14px; color: var(--brand-blue); cursor: pointer; margin-top: 24px; transition: 0.2s;
+        }
+        .modal-btn:active { transform: scale(0.96); }
+
+        .queue-box { background: #F8FAFC; border: 1px dashed var(--border-color); padding: 16px; border-radius: var(--radius-sm); margin: 20px 0; font-size: 13px; color: var(--text-main); font-weight: 600;}
+        .queue-box b { font-size: 32px; color: var(--brand-blue); font-family: 'Inter', monospace; display: block; margin-top: 6px; line-height: 1;}
+    </style>
+</head>
+<body>
+
+<div class="toast-msg" id="globalToast">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toastText">Notificação</span>
+</div>
+
+<svg width="0" height="0" style="display:none;">
+    <symbol id="coin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
+    </symbol>
+</svg>
+
+<div class="app-container">
+
+    <header class="top-nav">
+        <div class="nav-logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            TrendScout
+        </div>
+        
+        <div class="header-right">
+            <div class="daily-goal-wrap">
+                <div class="goal-text">Meta Diária <b id="goal-count">0</b><b>/5</b></div>
+                <div class="goal-track"><div class="goal-fill" id="goal-fill"></div></div>
+            </div>
+            <div class="nav-wallet">
+                <svg class="coin-icon"><use href="#coin-svg"></use></svg>
+                <span id="top-balance">0.00</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="ticker-wrap">
+        <div class="ticker-msg" id="notiBar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            <span id="notiText">Aguardando sistema...</span>
+        </div>
+    </div>
+
+    <section class="hero-photo-section">
+        <div class="carousel-slides">
+            <div class="slide active"></div>
+            <div class="slide"></div>
+            <div class="slide"></div>
+        </div>
+        
+        <div class="hero-overlay">
+            <div class="hero-tag">Pesquisa Real · Saque Rápido</div>
+            <h1 class="hero-title">Pesquise e<br><span>saque seus lucros</span></h1>
+            <p class="hero-desc">Grandes marcas precisam entender as tendências. Pesquise produtos designados e ganhe recompensas em tokens.</p>
+            <button class="hero-cta-btn" onclick="scrollToTask()">
+                Começar pesquisa de hoje
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+        </div>
+    </section>
+
+    <div class="trust-band">
+        <span class="trust-band-label">Plataformas</span>
+        <div class="trust-logos">
+            <span>Shopee</span>
+            <span>Amazon</span>
+            <span>MercadoLivre</span>
+        </div>
+    </div>
+
+    <section class="stats-section">
+        <div class="stat-box">
+            <div class="stat-val highlight"><svg class="coin-icon" style="width: 1.1em; height: 1.1em; margin-right: 2px;"><use href="#coin-svg"></use></svg>120k+</div>
+            <div class="stat-label">Total Pago Hoje</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-val" id="stat-users">18k</div>
+            <div class="stat-label">Pesquisadores</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-val" id="stat-tasks">210k</div>
+            <div class="stat-label">Buscas Feitas</div>
+        </div>
+    </section>
+
+    <section class="task-container" id="task-section">
+        <h2 class="section-title">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue)" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Últimas Pesquisas
+        </h2>
+        
+        <div class="task-card">
+            <div class="task-header">
+                <div class="platform-name">
+                    <div class="platform-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></div>
+                    Shopee Brasil
+                </div>
+                <div style="font-size: 13px; color: var(--text-muted); font-weight: 600;">Recompensa: <span style="color:var(--brand-gold); font-size:16px; font-weight: 800;">+25</span></div>
+            </div>
+
+            <div id="dynamic-task">
+                <div class="task-step-label">1. Clique para copiar a palavra-chave:</div>
+                
+                <div class="keyword-copy-wrap">
+                    <span class="task-keyword-text" id="task-keyword">Fritadeira Air Fryer Mondial 4L</span>
+                    <button class="copy-btn" id="copyBtn" onclick="copyKeyword()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    </button>
+                </div>
+
+                <div class="task-rule">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                    <span id="task-rule-text">2. Pesquise no app, navegue por 15s e adicione ao carrinho.</span>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="actionBtn" onclick="runTask()">
+                Validar meu histórico
+            </button>
+
+            <div class="progress-bg" id="progressBarBg">
+                <div class="progress-fill" id="taskFill"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="review-section">
+        <h2 class="section-title">Avaliações Reais</h2>
+        <div class="review-card">
+            <img src="https://images.unsplash.com/photo-1573497161161-c3e73707e25c?q=80&w=150&auto=format&fit=crop" class="review-avatar" alt="User">
+            <div class="review-content">
+                <h4>Sra. Silva · Mãe</h4>
+                <p>"Não preciso convidar ninguém. Pesquiso produtos no tempo livre e o dinheiro cai direto na conta. Muito confiável."</p>
+            </div>
+        </div>
+        <div class="review-card">
+            <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=150&auto=format&fit=crop" class="review-avatar" alt="User">
+            <div class="review-content">
+                <h4>Sr. Santos · Freelancer</h4>
+                <p>"Fornecer dados de busca para marcas tem uma lógica clara. O pagamento é super rápido, sem enrolação."</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="steps-section">
+        <h2 class="section-title">Como Funciona</h2>
+        <div class="step-row">
+            <div class="step-num">1</div>
+            <div class="step-text">
+                <h4>Receba a Palavra-chave</h4>
+                <p>O sistema distribui palavras-chave de produtos que precisam de impulsionamento nas buscas.</p>
+            </div>
+        </div>
+        <div class="step-row">
+            <div class="step-num">2</div>
+            <div class="step-text">
+                <h4>Navegação Profunda</h4>
+                <p>Pesquise na plataforma, veja os detalhes e simule a adição ao carrinho. O algoritmo rejeita bots.</p>
+            </div>
+        </div>
+        <div class="step-row">
+            <div class="step-num">3</div>
+            <div class="step-text">
+                <h4>Pagamento Instantâneo</h4>
+                <p>O sistema verifica seu comportamento e a recompensa vai direto para sua carteira.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="security-section">
+        <div class="security-card">
+            <div class="security-header">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Segurança e Conformidade
+            </div>
+            
+            <div class="security-item">
+                <div class="sec-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
+                <div class="sec-text">
+                    <h4>Criptografia Bancária</h4>
+                    <p>Criptografia de ponta a ponta TLS 256-bit para garantir a segurança dos seus dados e saques.</p>
+                </div>
+            </div>
+            
+            <div class="security-item">
+                <div class="sec-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></div>
+                <div class="sec-text">
+                    <h4>Privacidade Rigorosa</h4>
+                    <p>Verificamos apenas o histórico de e-commerce necessário. Nunca lemos suas mensagens pessoais.</p>
+                </div>
+            </div>
+            
+            <div class="security-item">
+                <div class="sec-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></div>
+                <div class="sec-text">
+                    <h4>Operação Legal</h4>
+                    <p>Sistema anti-fraude integrado para garantir um ecossistema saudável e pagamentos legais.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer-section">
+        <div class="disclaimer-box">
+            <strong>Aviso Legal (Disclaimer):</strong>
+            <ul>
+                <li>Os ganhos não são garantidos. Dependem do volume de tarefas validadas.</li>
+                <li>Acesso restrito a maiores de 18 anos.</li>
+                <li>O resultado da validação depende das regras do sistema e orçamento da marca.</li>
+                <li>Rede independente, sem afiliação com Shopee, Amazon, etc. Reservamos todos os direitos.</li>
+            </ul>
+        </div>
+        <div class="copyright">© 2026 TrendScout Data Network. Todos os direitos reservados.</div>
+    </footer>
+
+    <div class="bottom-action-bar">
+        <button class="btn-large" onclick="openLoadingModal()">
+            Cadastre-se como Pesquisador
+        </button>
+    </div>
+
+    <div class="modal-overlay" id="loadingModal">
+        <div class="modal-card">
+            <div id="modalLoadingState">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--brand-blue)" stroke-width="2.5" style="animation: spin 1s linear infinite; margin: 0 auto 16px;"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                <h3 style="font-size: 18px; color: var(--text-main); font-weight: 800; margin-bottom: 8px;">Conectando canal...</h3>
+                <p style="font-size: 14px; color: var(--text-sub);">Alocando um canal de pesquisa seguro. Aguarde.</p>
+            </div>
+            
+            <div id="modalQueueState" style="display: none;">
+                <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--brand-gold)" stroke-width="2.5" style="margin: 0 auto 16px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <h3 style="font-size: 18px; color: var(--text-main); font-weight: 800; margin-bottom: 8px;">Adicionado à fila de prioridade</h3>
+                <p style="font-size: 14px; color: var(--text-sub); margin-bottom: 16px;">Os nós nesta região estão cheios. Não feche a página.</p>
+                
+                <div class="queue-box">
+                    Pessoas na sua frente
+                    <b id="queue-number">214</b>
+                </div>
+
+                <button class="modal-btn" onclick="closeLoadingModal()">Manter página aberta e aguardar</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function triggerHaptic(duration = 40) {
+        if ("vibrate" in navigator) navigator.vibrate(duration);
+    }
+
+    const slides = document.querySelectorAll('.slide');
+    let currentSlide = 0;
+    function nextSlide() {
+        slides[currentSlide].classList.remove('active');
+        currentSlide = (currentSlide + 1) % slides.length;
+        slides[currentSlide].classList.add('active');
+    }
+    setInterval(nextSlide, 5000);
+
+    function scrollToTask() {
+        triggerHaptic(20);
+        document.getElementById('task-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function showToast(text) {
+        const toast = document.getElementById('globalToast');
+        document.getElementById('toastText').innerText = text;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    function copyKeyword() {
+        triggerHaptic(30);
+        const kwText = document.getElementById('task-keyword').innerText;
+        const btn = document.getElementById('copyBtn');
+        
+        navigator.clipboard.writeText(kwText).then(() => {
+            btn.classList.add('copied');
+            btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+            showToast("Copiado com sucesso. Cole no app.");
+            setTimeout(() => {
+                btn.classList.remove('copied');
+                btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+            }, 3000);
+        }).catch(err => { showToast("Falha ao copiar. Pressione para copiar."); });
+    }
+
+    const notiBar = document.getElementById('notiBar');
+    const notiText = document.getElementById('notiText');
+    const phones = ['11', '21', '31', '41', '51', '61', '71'];
+    const earnings = ['25.00', '40.00', '65.00', '120.00', '50.00'];
+
+    function showNotification() {
+        const phone = phones[Math.floor(Math.random() * phones.length)];
+        const suffix = Math.floor(1000 + Math.random() * 9000);
+        const earn = earnings[Math.floor(Math.random() * earnings.length)];
+        notiText.innerHTML = `Membro ${phone}****${suffix} sacou <b><svg class="coin-icon"><use href="#coin-svg"></use></svg> ${earn}</b>`;
+        notiBar.classList.add('show');
+        setTimeout(() => { notiBar.classList.remove('show'); }, 3000);
+    }
+    setTimeout(() => { showNotification(); setInterval(() => { setTimeout(showNotification, Math.random() * 2000); }, 5000); }, 1500);
+
+    let currentGoal = 0;
+    const maxGoal = 5;
+    function updateDailyGoal() {
+        if(currentGoal < maxGoal) {
+            currentGoal++;
+            document.getElementById('goal-count').innerText = currentGoal;
+            document.getElementById('goal-fill').style.width = (currentGoal / maxGoal * 100) + '%';
+            if(currentGoal === maxGoal) setTimeout(() => showToast("🎉 Limite de tarefas diárias atingido!"), 1000);
+        }
+    }
+
+    const mockTasks = [
+        { kw: 'Fritadeira Air Fryer Mondial 4L', rule: 'Pesquise no app, navegue por 15s e adicione ao carrinho.' },
+        { kw: 'Capa para iPhone 15', rule: 'Clique nos top 3 produtos, aguarde 20s.' },
+        { kw: 'Café em Grãos Starbucks', rule: 'Pesquise e adicione aos favoritos/lista de desejos.' },
+        { kw: 'Smart TV Samsung 43"', rule: 'Role lentamente pelos comentários para gerar heatmap.' }
+    ];
+    let kwIndex = 0;
+    let carouselInterval;
+    let isTaskRunning = false;
+
+    function cycleTasks() {
+        if (isTaskRunning || currentGoal >= maxGoal) return;
+        const contentBox = document.getElementById('dynamic-task');
+        contentBox.style.opacity = 0;
+        
+        setTimeout(() => {
+            kwIndex = (kwIndex + 1) % mockTasks.length;
+            const task = mockTasks[kwIndex];
+            document.getElementById('task-keyword').innerText = task.kw;
+            document.getElementById('task-rule-text').innerText = `Ação: ${task.rule}`;
+            contentBox.style.opacity = 1;
+        }, 300); 
+    }
+    carouselInterval = setInterval(cycleTasks, 3500);
+
+    function runTask() {
+        const btn = document.getElementById('actionBtn');
+        const bg = document.getElementById('progressBarBg');
+        const fill = document.getElementById('taskFill');
+        const balance = document.getElementById('top-balance');
+        
+        if(btn.classList.contains('processing') || btn.classList.contains('success')) return;
+        
+        if(currentGoal >= maxGoal) {
+            showToast("Cota de tarefas atingida. Volte amanhã.");
+            return;
+        }
+
+        triggerHaptic(30);
+        isTaskRunning = true;
+        clearInterval(carouselInterval);
+        
+        btn.classList.add('processing');
+        btn.innerHTML = '<svg class="coin-icon" style="animation: spin 1s linear infinite;"><use href="#coin-svg"></use></svg> Validando navegação...';
+        bg.style.display = 'block';
+        
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress > 100) progress = 100;
+            fill.style.width = progress + '%';
+            
+            if (progress === 100) {
+                clearInterval(interval);
+                triggerHaptic([30, 50, 30]);
+                
+                setTimeout(() => {
+                    btn.classList.remove('processing');
+                    btn.classList.add('success');
+                    btn.innerHTML = '✓ Validação concluída';
+                    
+                    let curBal = parseFloat(balance.innerText);
+                    let target = curBal + 25;
+                    const balAnim = setInterval(() => {
+                        curBal += 2.5;
+                        if(curBal >= target) {
+                            balance.innerText = target.toFixed(2);
+                            clearInterval(balAnim);
+                        } else {
+                            balance.innerText = curBal.toFixed(2);
+                        }
+                    }, 40);
+
+                    updateDailyGoal();
+
+                    setTimeout(() => {
+                        btn.classList.remove('success');
+                        btn.innerHTML = 'Aceitar próxima pesquisa';
+                        bg.style.display = 'none';
+                        fill.style.width = '0%';
+                        isTaskRunning = false;
+                        if(currentGoal < maxGoal) {
+                            cycleTasks();
+                            carouselInterval = setInterval(cycleTasks, 3500);
+                        } else {
+                            btn.innerHTML = 'Tarefas de hoje concluídas';
+                            btn.classList.add('processing');
+                        }
+                    }, 2500);
+
+                }, 300);
+            }
+        }, 200);
+    }
+    document.head.insertAdjacentHTML('beforeend', '<style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>');
+
+    let queueInterval;
+    function openLoadingModal() {
+        triggerHaptic(30);
+        const modal = document.getElementById('loadingModal');
+        document.getElementById('modalLoadingState').style.display = 'block';
+        document.getElementById('modalQueueState').style.display = 'none';
+        modal.classList.add('active');
+
+        setTimeout(() => {
+            document.getElementById('modalLoadingState').style.display = 'none';
+            document.getElementById('modalQueueState').style.display = 'block';
+            triggerHaptic([30, 60, 30]);
+            
+            let q = 214;
+            document.getElementById('queue-number').innerText = q;
+            queueInterval = setInterval(() => { 
+                if(q > 12) { 
+                    q -= Math.floor(Math.random() * 3) + 1; 
+                    document.getElementById('queue-number').innerText = q; 
+                } 
+            }, 3000);
+
+        }, 3500);
+    }
+
+    function closeLoadingModal() {
+        triggerHaptic(20);
+        clearInterval(queueInterval);
+        document.getElementById('loadingModal').classList.remove('active');
+        showToast("Progresso da fila salvo em segundo plano.");
+    }
+</script>
+</body>
+</html>
